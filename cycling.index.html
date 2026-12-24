@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>康橋國際學校 KCIS｜菁英活動：單車環台數位管理平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .tab-active {
+      border-bottom: 3px solid currentColor;
+      font-weight: 700;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Box (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Global Portal Switcher & Dedicated Link Bar -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center justify-between">
+          <a href="#/portal" onclick="navigateTo('portal')" class="flex items-center gap-3 group">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 6a1 1 0 100-2 1 1 0 000 2zm-3 11.5V14l-3-3 4-3 2 3h2"/>
+              </svg>
+            </div>
+            <div>
+              <span class="text-xs font-semibold tracking-wider text-emerald-400 block">KCIS ELITE PROGRAM</span>
+              <span class="text-base sm:text-lg font-bold tracking-tight">康橋菁英活動｜單車環台系統</span>
+            </div>
+          </a>
+        </div>
+
+        <!-- 3 Portals Dedicated Route Switcher -->
+        <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-slate-800/80 p-1.5 rounded-xl border border-slate-700">
+          <a href="#/portal" data-route="portal" onclick="navigateTo('portal')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span>入口總覽</span>
+          </a>
+          <a href="#/student" data-route="student" onclick="navigateTo('student')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>學生端</span>
+          </a>
+          <a href="#/teacher" data-route="teacher" onclick="navigateTo('teacher')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+            <span>教師端</span>
+          </a>
+          <a href="#/admin" data-route="admin" onclick="navigateTo('admin')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span>行政後台</span>
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Active Dedicated URL Bar -->
+    <div class="bg-slate-950/90 border-t border-slate-800 px-4 py-2 text-xs text-slate-300">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 overflow-x-auto">
+          <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-mono shrink-0">專屬獨立連結</span>
+          <code id="current-url-display" class="text-emerald-400 font-mono select-all truncate"></code>
+        </div>
+        <button onclick="copyCurrentUrl()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-white font-medium transition-colors shrink-0 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <span>複製當前端點連結</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Dynamic View Container -->
+  <main id="app-root" class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- Views are rendered dynamically via JS -->
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <div>
+        <p class="font-semibold text-slate-700">康橋國際學校 Kang Chiao International School — 菁英活動單車環台專案組</p>
+        <p class="mt-0.5">築夢康橋・壯遊台灣｜12天 1,000 公里自我挑戰與品格教育</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a href="#/student" onclick="navigateTo('student')" class="hover:text-emerald-600 underline">學生端 (#/student)</a>
+        <span>•</span>
+        <a href="#/teacher" onclick="navigateTo('teacher')" class="hover:text-blue-600 underline">教師端 (#/teacher)</a>
+        <span>•</span>
+        <a href="#/admin" onclick="navigateTo('admin')" class="hover:text-amber-600 underline">行政後台 (#/admin)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ==========================================
+    // 1. SHARED APPLICATION STATE (LOCALSTORAGE)
+    // ==========================================
+    const STORAGE_KEY = 'kcis_cycling_tour_v1';
+
+    const defaultState = {
+      currentDay: 5,
+      totalDays: 12,
+      totalKm: 1000,
+      completedKm: 412,
+      routeStage: 'Day 5：屏東楓港 ➔ 台東知本（挑戰南迴壽卡最高點 460m）',
+      weatherAlert: '壽卡驛站山區午後有陣雨機率 40%，請各小隊於 11:30 前完成補給並穿戴反光背心。',
+      studentProfile: {
+        id: 'KC115082',
+        name: '林宥廷 (Austin Lin)',
+        grade: '10年級 菁英班',
+        squad: '第 3 小隊（飛鷹隊）',
+        bikeNo: 'B-038',
+        bloodType: 'O型',
+        todayMood: '體力充沛',
+        hydrationCups: 5
+      },
+      trainingLogs: [
+        { id: 1, date: '行前訓練 W6', title: '陽明山巴拉卡公路爬坡模擬', distance: 45, time: '2h 40m', status: '已認證', coachNote: '變速時機掌握得宜，下坡重心穩定。' },
+        { id: 2, date: 'Day 1', title: '新店校區 ➔ 新竹南寮漁港', distance: 86, time: '4h 15m', status: '已認證', coachNote: '逆風騎乘隊形保持整齊，表現優秀！' },
+        { id: 3, date: 'Day 4', title: '高雄左營 ➔ 屏東車城', distance: 94, time: '4h 50m', status: '已認證', coachNote: '補充水分積極，無抽筋狀況。' }
+      ],
+      reflections: [
+        { id: 101, day: 'Day 4', author: '林宥廷', squad: '第 3 小隊', content: '今天沿著屏鵝公路騎行，海風很大，但聽著隊友在後面喊「加油、跟上」，突然覺得再累都能踩下去！明天就要攻壽卡了，我要在最高點留下紀念！', time: '20:15', teacherReply: '宥廷今天在逆風路段主動幫隊友破風，展現了真正的團隊領袖精神！明天壽卡一起加油！' }
+      ],
+      squadRoster: [
+        { id: 'KC115081', name: '陳子涵', squad: '第 3 小隊', bikeNo: 'B-037', heartRate: 132, status: '正常騎行', gearChecked: true, note: '狀態極佳' },
+        { id: 'KC115082', name: '林宥廷', squad: '第 3 小隊', bikeNo: 'B-038', heartRate: 138, status: '正常騎行', gearChecked: true, note: '擔任領騎副手' },
+        { id: 'KC115083', name: '張語芯', squad: '第 3 小隊', bikeNo: 'B-039', heartRate: 146, status: '需關注', gearChecked: true, note: '左膝微痠，已由隨隊防護員貼紮' },
+        { id: 'KC115084', name: '王柏翰', squad: '第 3 小隊', bikeNo: 'B-040', heartRate: 128, status: '正常騎行', gearChecked: false, note: '胎壓重新調整完成' },
+        { id: 'KC115085', name: '吳欣怡', squad: '第 3 小隊', bikeNo: 'B-041', heartRate: 135, status: '正常騎行', gearChecked: true, note: '狀態穩定' }
+      ],
+      supportVehicles: [
+        { id: 'V-01', name: '前導安全警示車', driver: '張教官', location: '台9線 438K（距壽卡 3km）', status: '執勤中', supplies: '備用內胎 20條、急救箱、無線電中繼' },
+        { id: 'V-02', name: '醫療防護與收容車', driver: '李護理師', location: '跟隨第 3、4 小隊後方', status: '執勤中', supplies: 'AED、肌樂噴霧、電解質水 12箱' },
+        { id: 'V-03', name: '單車維修與補給車', driver: '陳技師', location: '壽卡鐵馬驛站補給點', status: '定點待命', supplies: '打氣筒、鏈條油、香蕉 15串、能量棒' }
+      ],
+      adminStats: {
+        totalStudents: 240,
+        totalTeachers: 32,
+        medicalStaff: 8,
+        insuranceVerified: 240,
+        parentConsentSigned: 240
+      },
+      announcements: [
+        { id: 1, target: '全體師生與家長', title: '【Day 5 壽卡攻頂捷報】第一梯次 1-4 小隊已全員平安抵達壽卡驛站！', time: '11:42', level: 'success' },
+        { id: 2, target: '隨隊教師與行政組', title: '【午後天候提醒】台東太麻里路段預計 14:30 有短暫陣雨，補給車已備妥雨衣。', time: '10:15', level: 'warning' }
+      ]
+    };
+
+    let appState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState = JSON.parse(JSON.stringify(defaultState));
+      saveState();
+      renderCurrentRoute();
+      showToast('已重置所有演示資料至預設狀態', 'info');
+    }
+
+    // ==========================================
+    // 2. TOAST & CLIPBOARD HELPERS
+    // ==========================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        info: 'bg-slate-800 text-white border-slate-700',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-sm font-medium flex items-center gap-2.5 animate-fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function copyTextToClipboard(text, label = '連結') {
+      const tempInput = document.createElement('input');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`已複製${label}：${text}`, 'success');
+      } catch (err) {
+        showToast('複製失敗，請手動選取網址列複製', 'error');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function getFullRouteUrl(route) {
+      const baseUrl = window.location.href.split('#')[0];
+      return `${baseUrl}#/${route}`;
+    }
+
+    function copyCurrentUrl() {
+      const currentRoute = getCurrentRoute();
+      copyTextToClipboard(getFullRouteUrl(currentRoute), '當前端點專屬連結');
+    }
+
+    // ==========================================
+    // 3. ROUTER & NAVIGATION
+    // ==========================================
+    function getCurrentRoute() {
+      const hash = window.location.hash.replace('#/', '').trim();
+      if (['student', 'teacher', 'admin', 'portal'].includes(hash)) {
+        return hash;
+      }
+      return 'portal';
+    }
+
+    function navigateTo(route) {
+      window.location.hash = `#/${route}`;
+      renderCurrentRoute();
+    }
+
+    window.addEventListener('hashchange', renderCurrentRoute);
+
+    function updateNavUI(activeRoute) {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const route = btn.getAttribute('data-route');
+        if (route === activeRoute) {
+          btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm', 'font-bold');
+          btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/50');
+        } else {
+          btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm', 'font-bold');
+          btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-700/50');
+        }
+      });
+
+      const urlDisplay = document.getElementById('current-url-display');
+      if (urlDisplay) {
+        urlDisplay.textContent = getFullRouteUrl(activeRoute);
+      }
+    }
+
+    // ==========================================
+    // 4. VIEW RENDERERS (PORTAL / STUDENT / TEACHER / ADMIN)
+    // ==========================================
+
+    // --- VIEW 0: PORTAL HUB (總入口與三個獨立連結展示) ---
+    function renderPortalView() {
+      const studentUrl = getFullRouteUrl('student');
+      const teacherUrl = getFullRouteUrl('teacher');
+      const adminUrl = getFullRouteUrl('admin');
+
+      return `
+        <div class="animate-fade-in space-y-8">
+          <!-- Hero Banner -->
+          <div class="relative rounded-3xl overflow-hidden bg-slate-900 text-white shadow-xl">
+            <img src="https://images.unsplash.com/photo-1681295695033-9c40d6586845?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="康橋單車環台車隊" class="w-full h-64 sm:h-80 object-cover opacity-40">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/60 to-transparent"></div>
+            <div class="absolute inset-0 p-6 sm:p-10 flex flex-col justify-end">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-semibold w-fit mb-3">
+                <span>築夢康橋・壯遊台灣</span>
+                <span>•</span>
+                <span>Day ${appState.currentDay} / ${appState.totalDays} 進行中</span>
+              </div>
+              <h1 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+                康橋國際學校 菁英活動單車環台系統
+              </h1>
+              <p class="text-slate-300 text-sm sm:text-base max-w-2xl mt-2">
+                整合行前體能認證、1,000公里即時騎行日誌、領騎教師小隊點名與行政後勤補給調度。請選擇您的專屬角色入口，或直接複製獨立連結分發給對應人員。
+              </p>
+            </div>
+          </div>
+
+          <!-- 3 Independent Portals Cards with Dedicated URLs -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- 1. Student Portal Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden">
+              <div>
+                <div class="h-2 bg-emerald-500"></div>
+                <div class="p-6">
+                  <div class="flex items-center justify-between mb-4">
+                    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">學生端 Student Portal</span>
+                    <span class="text-xs font-mono text-slate-400">#/student</span>
+                  </div>
+                  <h2 class="text-xl font-bold text-slate-900 mb-2">騎士個人挑戰與環台日誌</h2>
+                  <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                    專屬學生的數位騎行護照。記錄每日里程與體能狀態、完成裝備安全自檢、撰寫環台心情反思，並查看領隊老師的即時鼓勵回饋。
+                  </p>
+                  <ul class="text-xs text-slate-500 space-y-1.5 mb-5">
+                    <li class="flex items-center gap-2"><span class="text-emerald-500 font-bold">✓</span> 個人累積里程進度與每日喝水/體能打卡</li>
+                    <li class="flex items-center gap-2"><span class="text-emerald-500 font-bold">✓</span> 行前訓練與環台路線 GPS 里程認證</li>
+                    <li class="flex items-center gap-2"><span class="text-emerald-500 font-bold">✓</span> 每日環台心得反思日誌（即時同步至教師端）</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="p-5 bg-slate-50 border-t border-slate-100 space-y-3">
+                <div class="bg-white p-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+                  <code class="text-[11px] text-slate-600 font-mono truncate">${studentUrl}</code>
+                  <button onclick="copyTextToClipboard('${studentUrl}', '學生端連結')" class="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium shrink-0 cursor-pointer">複製</button>
+                </div>
+                <a href="#/student" onclick="navigateTo('student')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm text-center block transition-colors">
+                  進入學生端系統 ➔
+                </a>
+              </div>
+            </div>
+
+            <!-- 2. Teacher Portal Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden">
+              <div>
+                <div class="h-2 bg-blue-600"></div>
+                <div class="p-6">
+                  <div class="flex items-center justify-between mb-4">
+                    <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">教師端 Teacher Portal</span>
+                    <span class="text-xs font-mono text-slate-400">#/teacher</span>
+                  </div>
+                  <h2 class="text-xl font-bold text-slate-900 mb-2">領騎教師與小隊安全監控</h2>
+                  <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                    提供隨隊指導教師即時掌握小隊成員騎行狀況、出發前車輛安檢核對、異常體能標記，以及批閱並回覆學生的環台反思日誌。
+                  </p>
+                  <ul class="text-xs text-slate-500 space-y-1.5 mb-5">
+                    <li class="flex items-center gap-2"><span class="text-blue-600 font-bold">✓</span> 小隊即時狀態點名與心率/體能異常預警</li>
+                    <li class="flex items-center gap-2"><span class="text-blue-600 font-bold">✓</span> 單車胎壓、煞車與安全帽行前檢查表</li>
+                    <li class="flex items-center gap-2"><span class="text-blue-600 font-bold">✓</span> 批閱學生環台反思日誌與一鍵緊急通報</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="p-5 bg-slate-50 border-t border-slate-100 space-y-3">
+                <div class="bg-white p-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+                  <code class="text-[11px] text-slate-600 font-mono truncate">${teacherUrl}</code>
+                  <button onclick="copyTextToClipboard('${teacherUrl}', '教師端連結')" class="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium shrink-0 cursor-pointer">複製</button>
+                </div>
+                <a href="#/teacher" onclick="navigateTo('teacher')" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center block transition-colors">
+                  進入教師端系統 ➔
+                </a>
+              </div>
+            </div>
+
+            <!-- 3. Admin Portal Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden">
+              <div>
+                <div class="h-2 bg-amber-500"></div>
+                <div class="p-6">
+                  <div class="flex items-center justify-between mb-4">
+                    <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-bold">行政後台 Admin Console</span>
+                    <span class="text-xs font-mono text-slate-400">#/admin</span>
+                  </div>
+                  <h2 class="text-xl font-bold text-slate-900 mb-2">指揮中心與後勤補給調度</h2>
+                  <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+                    統籌全校 240 名師生環台總進度、醫療防護車與維修補給車定位、行前同意書與保險稽核，並發布全隊與家長即時安全公告。
+                  </p>
+                  <ul class="text-xs text-slate-500 space-y-1.5 mb-5">
+                    <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 全梯次師生總人數、保險與同意書查核看板</li>
+                    <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 補給車、醫療防護車、前導車即時定位與物資管理</li>
+                    <li class="flex items-center gap-2"><span class="text-amber-600 font-bold">✓</span> 發布即時路況與捷報推播（同步全端點）</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="p-5 bg-slate-50 border-t border-slate-100 space-y-3">
+                <div class="bg-white p-2.5 rounded-lg border border-slate-200 flex items-center justify-between gap-2">
+                  <code class="text-[11px] text-slate-600 font-mono truncate">${adminUrl}</code>
+                  <button onclick="copyTextToClipboard('${adminUrl}', '行政後台連結')" class="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium shrink-0 cursor-pointer">複製</button>
+                </div>
+                <a href="#/admin" onclick="navigateTo('admin')" class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm text-center block transition-colors">
+                  進入行政後台 ➔
+                </a>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Live Route Map & Real-time Status Strip -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">今日車隊即時路線與天氣預警</h3>
+                <p class="text-sm text-slate-600">${appState.routeStage}</p>
+              </div>
+              <button onclick="resetDemoData()" class="text-xs text-slate-400 hover:text-slate-600 underline self-start md:self-auto cursor-pointer">
+                重置演示資料
+              </button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+              <div class="lg:col-span-2 rounded-xl overflow-hidden border border-slate-200">
+                <iframe
+                  width="100%"
+                  height="250"
+                  frameborder="0"
+                  style="border:0; width: 100%;"
+                  referrerpolicy="no-referrer-when-downgrade"
+                  loading="lazy"
+                  src="https://www.google.com/maps/embed/v1/place?key=__CODING_CANVAS_MAPS_EMBED_API_KEY__&q=壽卡鐵馬驛站&zoom=12"
+                  allowfullscreen>
+                </iframe>
+              </div>
+              <div class="space-y-3">
+                <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+                  <div class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-1">指揮中心路況通報</div>
+                  <p class="text-sm leading-relaxed">${appState.weatherAlert}</p>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <div class="text-xs font-bold text-slate-500 mb-2">最新動態廣播</div>
+                  <div class="space-y-2">
+                    ${appState.announcements.slice(0, 2).map(a => `
+                      <div class="text-xs border-l-2 border-emerald-500 pl-2.5 py-0.5">
+                        <span class="text-slate-400 font-mono">[${a.time}]</span>
+                        <span class="font-medium text-slate-800">${a.title}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 1: STUDENT PORTAL (#/student) ---
+    function renderStudentView() {
+      const p = appState.studentProfile;
+      const progressPercent = Math.min(100, Math.round((appState.completedKm / appState.totalKm) * 100));
+
+      return `
+        <div class="animate-fade-in space-y-6">
+          <!-- Student Header Banner -->
+          <div class="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-100 text-xs font-semibold mb-2">
+                <span>學生端專屬系統</span>
+                <span>•</span>
+                <span>車號 ${p.bikeNo}</span>
+              </div>
+              <h1 class="text-2xl font-bold">${p.name} — ${p.squad}</h1>
+              <p class="text-emerald-100 text-sm mt-1">${p.grade} ｜ 血型：${p.bloodType} ｜ 今日路線：${appState.routeStage}</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 min-w-[220px] border border-white/15">
+              <div class="flex justify-between text-xs text-emerald-100 mb-1">
+                <span>環台總里程進度</span>
+                <span class="font-bold text-white">${appState.completedKm} / ${appState.totalKm} km (${progressPercent}%)</span>
+              </div>
+              <div class="w-full bg-emerald-950/60 rounded-full h-2.5 overflow-hidden">
+                <div class="bg-emerald-300 h-2.5 rounded-full transition-all duration-500" style="width: ${progressPercent}%"></div>
+              </div>
+              <div class="text-[11px] text-emerald-200 mt-2">目前進度：Day ${appState.currentDay} / ${appState.totalDays}</div>
+            </div>
+          </div>
+
+          <!-- Latest Announcement Alert -->
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start gap-3">
+            <span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold shrink-0 mt-0.5">最新廣播</span>
+            <p class="text-sm text-emerald-950 font-medium">${appState.announcements[0]?.title || '祝各位騎士騎行順利！'}</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left Column: Daily Health & Hydration Check-in -->
+            <div class="space-y-6">
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+                  <span class="w-2 h-5 bg-emerald-500 rounded-full"></span>
+                  <span>今日體能與補水自主回報</span>
+                </h2>
+                <div class="space-y-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">目前體能與精神狀態</label>
+                    <div class="grid grid-cols-3 gap-2">
+                      ${['體力充沛', '微痠正常', '需要休息'].map(mood => `
+                        <button onclick="updateStudentMood('${mood}')" class="py-2 px-2 rounded-lg text-xs font-bold border transition-all cursor-pointer ${p.todayMood === mood ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+                          ${mood}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="pt-2 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-semibold text-slate-600">今日電解質與飲水補給 (目標 8 瓶)</span>
+                      <span class="text-sm font-bold text-emerald-600">${p.hydrationCups} / 8 瓶</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <button onclick="addHydration()" class="flex-1 py-2 px-3 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition-colors cursor-pointer">
+                        + 紀錄喝水 500ml
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Gear Checklist -->
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <h2 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                  <span class="w-2 h-5 bg-teal-500 rounded-full"></span>
+                  <span>出發前五項安全自檢</span>
+                </h2>
+                <div class="space-y-2.5 text-sm text-slate-700">
+                  <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                    <input type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded">
+                    <span>安全帽扣環已調整至兩指寬度</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                    <input type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded">
+                    <span>前後輪胎壓充足、快拆已鎖緊</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                    <input type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded">
+                    <span>前後煞車皮靈敏且無異音</span>
+                  </label>
+                  <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                    <input type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded">
+                    <span>反光背心與車尾警示燈已開啟</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Middle & Right Columns: Reflection Journal + Training Logs -->
+            <div class="lg:col-span-2 space-y-6">
+              <!-- Write Reflection Form -->
+              <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h2 class="text-base font-bold text-slate-900 mb-1">撰寫今日環台反思日誌</h2>
+                <p class="text-xs text-slate-500 mb-4">送出後將即時同步至「教師端」，領隊老師可隨時查看並給予回饋。</p>
+                <form onsubmit="submitStudentReflection(event)" class="space-y-3">
+                  <textarea id="reflection-input" rows="3" required placeholder="寫下今天印象最深刻的爬坡路段、隊友互相鼓勵的瞬間，或是對自己的期許..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                  <div class="flex justify-end">
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer">
+                      送出環台日誌
+                    </button>
+                  </div>
+                </form>
+
+                <!-- Reflection History -->
+                <div class="mt-6 pt-5 border-t border-slate-100 space-y-4">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">我的環台心情紀錄與師長回饋</h3>
+                  ${appState.reflections.map(ref => `
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                      <div class="flex items-center justify-between text-xs text-slate-500">
+                        <span class="font-bold text-emerald-700">${ref.day} 反思日誌</span>
+                        <span>${ref.time}</span>
+                      </div>
+                      <p class="text-sm text-slate-800 leading-relaxed">${ref.content}</p>
+                      ${ref.teacherReply ? `
+                        <div class="p-3 rounded-lg bg-blue-50/80 border border-blue-100 text-xs text-blue-900">
+                          <span class="font-bold text-blue-700">👨‍🏫 領隊老師回饋：</span>${ref.teacherReply}
+                        </div>
+                      ` : `
+                        <div class="text-[11px] text-slate-400 italic">等待領隊老師批閱中...</div>
+                      `}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- Certified Mileage Logs -->
+              <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <h2 class="text-base font-bold text-slate-900 mb-4">行前訓練與環台認證里程紀錄</h2>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr class="border-b border-slate-200 text-xs text-slate-500">
+                        <th class="py-2.5 px-3">階段</th>
+                        <th class="py-2.5 px-3">路線名稱</th>
+                        <th class="py-2.5 px-3">里程 / 時間</th>
+                        <th class="py-2.5 px-3">狀態</th>
+                        <th class="py-2.5 px-3">教練評語</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${appState.trainingLogs.map(log => `
+                        <tr class="hover:bg-slate-50">
+                          <td class="py-3 px-3 font-semibold text-slate-700 whitespace-nowrap">${log.date}</td>
+                          <td class="py-3 px-3 text-slate-800">${log.title}</td>
+                          <td class="py-3 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${log.distance} km (${log.time})</td>
+                          <td class="py-3 px-3 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">${log.status}</span>
+                          </td>
+                          <td class="py-3 px-3 text-xs text-slate-600">${log.coachNote}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 2: TEACHER PORTAL (#/teacher) ---
+    function renderTeacherView() {
+      return `
+        <div class="animate-fade-in space-y-6">
+          <!-- Teacher Header Banner -->
+          <div class="bg-gradient-to-r from-blue-700 to-indigo-800 rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/15 text-blue-100 text-xs font-semibold mb-2">
+                <span>教師端專屬系統</span>
+                <span>•</span>
+                <span>第 3 小隊（飛鷹隊）領騎教練</span>
+              </div>
+              <h1 class="text-2xl font-bold">陳建宏 老師 — 小隊即時監控與日誌批閱</h1>
+              <p class="text-blue-100 text-sm mt-1">負責學生：5 名 ｜ 當前位置：${appState.routeStage}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="triggerEmergencyPing()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer">
+                <span>🚨 通報醫療/維修支援</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Squad Roster & Real-time Status Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">第 3 小隊學生騎行狀態與安檢點名表</h2>
+                <p class="text-xs text-slate-500">點擊「狀態」按鈕可即時切換學生騎行狀況，異常狀態將同步警示行政中心。</p>
+              </div>
+              <span class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700">
+                已完成安檢：${appState.squadRoster.filter(s => s.gearChecked).length} / ${appState.squadRoster.length} 人
+              </span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs text-slate-500 bg-slate-50">
+                    <th class="py-3 px-3">學號 / 姓名</th>
+                    <th class="py-3 px-3">單車編號</th>
+                    <th class="py-3 px-3">出發安檢</th>
+                    <th class="py-3 px-3">即時心率</th>
+                    <th class="py-3 px-3">騎行狀態（點擊切換）</th>
+                    <th class="py-3 px-3">教練隨隊備註</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${appState.squadRoster.map((student, idx) => {
+                    const statusBadge = student.status === '正常騎行'
+                      ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                      : student.status === '需關注'
+                        ? 'bg-amber-100 text-amber-800 border-amber-200'
+                        : 'bg-rose-100 text-rose-700 border-rose-200';
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">
+                          ${student.name} <span class="text-xs font-normal text-slate-400">(${student.id})</span>
+                        </td>
+                        <td class="py-3 px-3 font-mono text-xs text-slate-600">${student.bikeNo}</td>
+                        <td class="py-3 px-3">
+                          <button onclick="toggleGearCheck(${idx})" class="px-2.5 py-1 rounded text-xs font-bold cursor-pointer ${student.gearChecked ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-600'}">
+                            ${student.gearChecked ? '✓ 已核對' : '待檢查'}
+                          </button>
+                        </td>
+                        <td class="py-3 px-3 font-mono text-xs font-semibold ${student.heartRate > 142 ? 'text-amber-600' : 'text-slate-700'}">
+                          ${student.heartRate} bpm
+                        </td>
+                        <td class="py-3 px-3">
+                          <button onclick="cycleStudentStatus(${idx})" class="px-3 py-1 rounded-full border text-xs font-bold cursor-pointer ${statusBadge}">
+                            ${student.status} ↻
+                          </button>
+                        </td>
+                        <td class="py-3 px-3 text-xs text-slate-600">${student.note}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Student Reflection Review Section -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h2 class="text-lg font-bold text-slate-900 mb-1">批閱學生每日環台日誌</h2>
+            <p class="text-xs text-slate-500 mb-4">回覆後將即時顯示於學生的「學生端」個人護照中。</p>
+            <div class="space-y-4">
+              ${appState.reflections.map((ref, idx) => `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded bg-blue-600 text-white text-xs font-bold">${ref.day}</span>
+                      <span class="font-bold text-sm text-slate-900">${ref.author}（${ref.squad}）</span>
+                    </div>
+                    <span class="text-xs text-slate-400">${ref.time}</span>
+                  </div>
+                  <p class="text-sm text-slate-800 bg-white p-3 rounded-lg border border-slate-100">${ref.content}</p>
+                  <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="reply-input-${idx}" type="text" value="${ref.teacherReply || ''}" placeholder="輸入給學生的鼓勵與回饋..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="saveTeacherReply(${idx})" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0 cursor-pointer">
+                      儲存並發送回饋
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 3: ADMIN BACKEND (#/admin) ---
+    function renderAdminView() {
+      const s = appState.adminStats;
+      return `
+        <div class="animate-fade-in space-y-6">
+          <!-- Admin Header Banner -->
+          <div class="bg-gradient-to-r from-amber-600 to-orange-700 rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/15 text-amber-100 text-xs font-semibold mb-2">
+                <span>行政後台總指揮中心</span>
+                <span>•</span>
+                <span>KCIS 學務處與菁英活動組</span>
+              </div>
+              <h1 class="text-2xl font-bold">單車環台全梯次調度與安全稽核後台</h1>
+              <p class="text-amber-100 text-sm mt-1">即時掌控全校人員編制、後勤支援車隊定位、保險查核與全端點推播廣播。</p>
+            </div>
+            <div class="bg-black/20 px-4 py-3 rounded-xl text-xs space-y-1 border border-white/15">
+              <div class="text-amber-200">目前進行天數</div>
+              <div class="text-xl font-black">Day ${appState.currentDay} <span class="text-sm font-normal">/ ${appState.totalDays} 天</span></div>
+            </div>
+          </div>
+
+          <!-- KPI Overview Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500">參賽學生總人數</div>
+              <div class="text-2xl font-black text-slate-900 mt-1">${s.totalStudents} <span class="text-xs font-normal text-slate-500">人 (16小隊)</span></div>
+              <div class="text-[11px] text-emerald-600 font-semibold mt-2">✓ 全員完成體能認證</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500">隨隊師長與醫護</div>
+              <div class="text-2xl font-black text-slate-900 mt-1">${s.totalTeachers + s.medicalStaff} <span class="text-xs font-normal text-slate-500">人</span></div>
+              <div class="text-[11px] text-slate-500 mt-2">教師 ${s.totalTeachers} 名 + 醫護防護 ${s.medicalStaff} 名</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500">家長同意書與旅平險</div>
+              <div class="text-2xl font-black text-emerald-600 mt-1">100%</div>
+              <div class="text-[11px] text-slate-500 mt-2">${s.insuranceVerified} / ${s.totalStudents} 份已核備</div>
+            </div>
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="text-xs font-semibold text-slate-500">支援車隊執勤狀態</div>
+              <div class="text-2xl font-black text-amber-600 mt-1">${appState.supportVehicles.length} <span class="text-xs font-normal text-slate-500">輛車隊</span></div>
+              <div class="text-[11px] text-slate-500 mt-2">GPS 訊號連線正常</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Logistics & Support Vehicles Table -->
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <h2 class="text-lg font-bold text-slate-900 mb-4">後勤支援車隊即時定位與物資狀態</h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr class="border-b border-slate-200 text-xs text-slate-500 bg-slate-50">
+                      <th class="py-2.5 px-3">車輛編號 / 名稱</th>
+                      <th class="py-2.5 px-3">負責人</th>
+                      <th class="py-2.5 px-3">當前位置</th>
+                      <th class="py-2.5 px-3">狀態</th>
+                      <th class="py-2.5 px-3">車載物資清單</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${appState.supportVehicles.map(v => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">${v.id} ${v.name}</td>
+                        <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${v.driver}</td>
+                        <td class="py-3 px-3 text-xs text-slate-700">${v.location}</td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                          <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">${v.status}</span>
+                        </td>
+                        <td class="py-3 px-3 text-xs text-slate-600">${v.supplies}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Broadcast & Route Progress Control -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+              <div>
+                <h2 class="text-base font-bold text-slate-900 mb-1">發布全端點即時公告</h2>
+                <p class="text-xs text-slate-500 mb-3">發布後將同步推播至學生端、教師端與總覽首頁。</p>
+                <form onsubmit="publishAdminAnnouncement(event)" class="space-y-3">
+                  <input id="admin-announce-input" type="text" required placeholder="例如：【Day 5 捷報】全體小隊已平安抵達知本住宿飯店..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                  <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer">
+                    立即發布全隊廣播
+                  </button>
+                </form>
+              </div>
+
+              <div class="pt-4 border-t border-slate-100">
+                <h3 class="text-xs font-bold text-slate-700 mb-2">更新車隊累積里程 (目前 ${appState.completedKm} km)</h3>
+                <div class="flex gap-2">
+                  <button onclick="advanceTourProgress(25)" class="flex-1 py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                    + 推進 25 km
+                  </button>
+                  <button onclick="advanceTourProgress(85)" class="flex-1 py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                    + 完成單日 (85 km)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 5. INTERACTIVE ACTIONS
+    // ==========================================
+    function updateStudentMood(mood) {
+      appState.studentProfile.todayMood = mood;
+      saveState();
+      renderCurrentRoute();
+      showToast(`已更新今日體能狀態為「${mood}」`, 'success');
+    }
+
+    function addHydration() {
+      if (appState.studentProfile.hydrationCups < 12) {
+        appState.studentProfile.hydrationCups += 1;
+        saveState();
+        renderCurrentRoute();
+        showToast('飲水紀錄 +1 瓶！保持水分補充能有效預防抽筋', 'success');
+      }
+    }
+
+    function submitStudentReflection(e) {
+      e.preventDefault();
+      const input = document.getElementById('reflection-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      appState.reflections.unshift({
+        id: Date.now(),
+        day: `Day ${appState.currentDay}`,
+        author: appState.studentProfile.name.split(' ')[0],
+        squad: appState.studentProfile.squad,
+        content: text,
+        time: timeStr,
+        teacherReply: ''
+      });
+
+      saveState();
+      renderCurrentRoute();
+      showToast('環台日誌已送出！領隊老師可於教師端查看', 'success');
+    }
+
+    function toggleGearCheck(index) {
+      appState.squadRoster[index].gearChecked = !appState.squadRoster[index].gearChecked;
+      saveState();
+      renderCurrentRoute();
+      showToast(`已更新 ${appState.squadRoster[index].name} 的出發安檢狀態`, 'info');
+    }
+
+    function cycleStudentStatus(index) {
+      const states = ['正常騎行', '需關注', '隨隊收容中'];
+      const current = appState.squadRoster[index].status;
+      const next = states[(states.indexOf(current) + 1) % states.length];
+      appState.squadRoster[index].status = next;
+      saveState();
+      renderCurrentRoute();
+      showToast(`${appState.squadRoster[index].name} 狀態已切換為「${next}」`, next === '正常騎行' ? 'success' : 'warning');
+    }
+
+    function saveTeacherReply(index) {
+      const input = document.getElementById(`reply-input-${index}`);
+      if (!input) return;
+      appState.reflections[index].teacherReply = input.value.trim();
+      saveState();
+      renderCurrentRoute();
+      showToast('已儲存教師回饋，學生端已同步更新！', 'success');
+    }
+
+    function triggerEmergencyPing() {
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      appState.announcements.unshift({
+        id: Date.now(),
+        target: '行政指揮中心與醫護車',
+        title: '【第 3 小隊支援請求】領隊教師已發送醫療/維修支援定位，防護車 V-02 正在前往會合。',
+        time: timeStr,
+        level: 'warning'
+      });
+      saveState();
+      showToast('已發送緊急支援訊號至行政後台與醫療防護車！', 'warning');
+    }
+
+    function publishAdminAnnouncement(e) {
+      e.preventDefault();
+      const input = document.getElementById('admin-announce-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      appState.announcements.unshift({
+        id: Date.now(),
+        target: '全體師生',
+        title: text,
+        time: timeStr,
+        level: 'success'
+      });
+      saveState();
+      renderCurrentRoute();
+      showToast('已發布全隊公告至所有端點！', 'success');
+    }
+
+    function advanceTourProgress(km) {
+      appState.completedKm = Math.min(appState.totalKm, appState.completedKm + km);
+      if (km >= 80 && appState.currentDay < appState.totalDays) {
+        appState.currentDay += 1;
+      }
+      saveState();
+      renderCurrentRoute();
+      showToast(`車隊累積里程已更新為 ${appState.completedKm} km`, 'success');
+    }
+
+    // ==========================================
+    // 6. MAIN RENDER LOOP
+    // ==========================================
+    function renderCurrentRoute() {
+      const route = getCurrentRoute();
+      updateNavUI(route);
+      const root = document.getElementById('app-root');
+
+      if (route === 'student') {
+        root.innerHTML = renderStudentView();
+      } else if (route === 'teacher') {
+        root.innerHTML = renderTeacherView();
+      } else if (route === 'admin') {
+        root.innerHTML = renderAdminView();
+      } else {
+        root.innerHTML = renderPortalView();
+      }
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!window.location.hash) {
+        window.location.hash = '#/portal';
+      }
+      renderCurrentRoute();
+    });
+  </script>
+</body>
+</html>
